@@ -38,6 +38,79 @@ class APIError extends Error {
 const app = express();
 const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
 
+// 🧠 Session Memory Storage
+const chatSessions = new Map();
+
+// Helper function to generate unique session ID
+const generateSessionId = () => {
+  return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+};
+
+// Helper function to get or create session
+const getOrCreateSession = (sessionId) => {
+  if (!sessionId || !chatSessions.has(sessionId)) {
+    const newSessionId = sessionId || generateSessionId();
+    chatSessions.set(newSessionId, []);
+    return { sessionId: newSessionId, history: [] };
+  }
+  return { sessionId, history: chatSessions.get(sessionId) };
+};
+
+// Helper function to format AI response for better display
+// Fungsi untuk memformat response AI agar lebih mudah dibaca
+function formatAIResponse(text) {
+    if (!text || typeof text !== 'string') return text;
+    
+    console.log('Formatting AI response:', text.substring(0, 100) + '...');
+    
+    let formatted = text;
+    
+    // Step 1: Remove unwanted separator lines and standalone "Sub Judul:"
+    formatted = formatted.replace(/^---+$/gm, '');
+    formatted = formatted.replace(/^===+$/gm, '');
+    formatted = formatted.replace(/^Sub Judul:\s*$/gm, ''); // Hapus "Sub Judul:" yang sendirian
+    
+    // Step 2: Convert ## or ### headers to proper HTML
+    formatted = formatted.replace(/^##?\s*(.+)$/gm, '<h2 class="main-heading">$1</h2>');
+    formatted = formatted.replace(/^###\s*(.+)$/gm, '<h3 class="section-heading">$1</h3>');
+    
+    // Step 3: Convert "Sub Judul: content" patterns to subheadings (only if there's content after colon)
+    formatted = formatted.replace(/^Sub Judul:\s*(.+)$/gm, '<h4 class="sub-heading">$1</h4>');
+    
+    // Step 4: Convert **bold text:** patterns to subheadings
+    formatted = formatted.replace(/^\*\*([^*\n]+):\*\*\s*$/gm, '<h4 class="sub-heading">$1:</h4>');
+    formatted = formatted.replace(/\*\*([^*\n]+):\*\*/g, '<h4 class="sub-heading">$1:</h4>');
+    
+    // Step 5: Convert numbered lists
+    formatted = formatted.replace(/^(\d+\.\s*\*\*[^*]+\*\*[^:\n]*:?[^\n]*)/gm, '<div class="numbered-item">$1</div>');
+    
+    // Step 6: Convert bullet points
+    formatted = formatted.replace(/^\*\s+\*\*([^*]+)\*\*:\s*([^\n]*)/gm, '<div class="bullet-item"><strong>$1:</strong> $2</div>');
+    formatted = formatted.replace(/^\*\s+([^\n]+)/gm, '<div class="bullet-item">• $1</div>');
+    
+    // Step 7: Convert remaining **bold** text
+    formatted = formatted.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    
+    // Step 8: Convert double line breaks to paragraph breaks
+    formatted = formatted.replace(/\n\n+/g, '</p><p class="text-paragraph">');
+    
+    // Step 9: Wrap the entire content in a paragraph if it doesn't start with HTML
+    if (!formatted.match(/^<[h\d]|<div|<p/)) {
+        formatted = '<p class="text-paragraph">' + formatted + '</p>';
+    }
+    
+    // Step 10: Convert single line breaks to <br>
+    formatted = formatted.replace(/\n/g, '<br>');
+    
+    // Step 11: Clean up empty paragraphs and fix structure
+    formatted = formatted.replace(/<p class="text-paragraph"><\/p>/g, '');
+    formatted = formatted.replace(/<br><br>/g, '<br>');
+    
+    console.log('Formatted result:', formatted.substring(0, 200) + '...');
+    
+    return formatted;
+}
+
 // 2. inisialisasi middleware
 
 // Security middleware
@@ -64,6 +137,9 @@ const limiter = rateLimit({
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(limiter);
+
+// Serve static files from public directory
+app.use(express.static('public'));
 
 // 3. inisialisasi endpoint
 // [HTTP method: GET, POST, PUT, PATCH, DELETE]
@@ -105,158 +181,34 @@ app.get('/health', (req, res) => {
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       environment: config.nodeEnv,
-      version: "1.0.0"
+      version: "1.0.0",
+      activeSessions: chatSessions.size
     }
   });
 });
 
-// Simple web interface
-app.get('/', (req, res) => {
-  const htmlContent = `
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chatbot AI - Express.js</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            color: #333;
-        }
-        .container {
-            background: white;
-            border-radius: 10px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-        h1 { color: #4a5568; text-align: center; margin-bottom: 30px; }
-        .chat-container {
-            border: 2px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-            min-height: 300px;
-            max-height: 400px;
-            overflow-y: auto;
-            background: #f7fafc;
-        }
-        .message {
-            margin-bottom: 15px;
-            padding: 10px;
-            border-radius: 6px;
-        }
-        .user-message {
-            background: #e6f3ff;
-            text-align: right;
-        }
-        .ai-message {
-            background: #f0fff4;
-        }
-        .input-container {
-            display: flex;
-            gap: 10px;
-        }
-        #promptInput {
-            flex: 1;
-            padding: 12px;
-            border: 2px solid #e2e8f0;
-            border-radius: 6px;
-            font-size: 16px;
-        }
-        #sendButton {
-            padding: 12px 24px;
-            background: #4299e1;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background 0.2s;
-        }
-        #sendButton:hover { background: #3182ce; }
-        #sendButton:disabled { background: #a0aec0; cursor: not-allowed; }
-        .loading { opacity: 0.6; }
-        .error { color: #e53e3e; font-weight: bold; }
-        .success { color: #38a169; font-weight: bold; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>🤖 Chatbot AI - Express.js</h1>
-        <div id="chatContainer" class="chat-container">
-            <div class="message ai-message">
-                <strong>AI:</strong> Halo! Saya siap membantu Anda. Silakan ketik pesan dan tekan Enter atau klik Kirim.
-            </div>
-        </div>
-        <div class="input-container">
-            <input type="text" id="promptInput" placeholder="Ketik pesan Anda di sini..." 
-                   onkeypress="if(event.key==='Enter') sendMessage()">
-            <button id="sendButton" onclick="sendMessage()">Kirim</button>
-        </div>
-    </div>
-
-    <script>
-        const chatContainer = document.getElementById('chatContainer');
-        const promptInput = document.getElementById('promptInput');
-        const sendButton = document.getElementById('sendButton');
-
-        function addMessage(content, isUser = false) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = \`message \${isUser ? 'user-message' : 'ai-message'}\`;
-            messageDiv.innerHTML = \`<strong>\${isUser ? 'Anda' : 'AI'}:</strong> \${content}\`;
-            chatContainer.appendChild(messageDiv);
-            chatContainer.scrollTop = chatContainer.scrollHeight;
-        }
-
-        async function sendMessage() {
-            const prompt = promptInput.value.trim();
-            if (!prompt) return;
-
-            // Add user message
-            addMessage(prompt, true);
-            promptInput.value = '';
-            
-            // Disable button and show loading
-            sendButton.disabled = true;
-            sendButton.textContent = 'Mengirim...';
-
-            try {
-                const response = await fetch('/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ prompt })
-                });
-
-                const data = await response.json();
-                
-                if (data.success) {
-                    addMessage(data.data);
-                } else {
-                    addMessage(\`❌ Error: \${data.message}\`);
-                }
-            } catch (error) {
-                addMessage(\`❌ Network Error: \${error.message}\`);
-            } finally {
-                sendButton.disabled = false;
-                sendButton.textContent = 'Kirim';
-                promptInput.focus();
-            }
-        }
-
-        // Focus on input when page loads
-        promptInput.focus();
-    </script>
-</body>
-</html>`;
+// Get chat history endpoint
+app.get('/chat/history/:sessionId', (req, res) => {
+  const { sessionId } = req.params;
   
-  res.send(htmlContent);
+  if (!chatSessions.has(sessionId)) {
+    return res.status(404).json({
+      success: false,
+      message: "Session tidak ditemukan",
+      data: null
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    data: chatSessions.get(sessionId),
+    message: "History berhasil diambil",
+    sessionId: sessionId
+  });
 });
+
+// Root route - now served by static files (public/index.html)
+// Express will automatically serve public/index.html for GET /
 
 // endpoint POST /chat
 app.post(
@@ -264,27 +216,95 @@ app.post(
   async (req, res) => {
     try {
       const { body } = req;
-      const { prompt } = body;
+      const { prompt, sessionId } = body;
 
       // Input validation and sanitization
       const sanitizedPrompt = validatePrompt(prompt);
 
-      // AI Processing
+      // Get or create session
+      const { sessionId: currentSessionId, history } = getOrCreateSession(sessionId);
+
+      // Add user message to history
+      history.push({
+        role: 'user',
+        content: sanitizedPrompt,
+        timestamp: new Date().toISOString()
+      });
+
+      // Build conversation context for AI with Indonesian cultural focus
+          const systemPrompt = `Kamu adalah "Budayawan AI", seorang ahli budaya Indonesia yang sangat berpengalaman dan antusias. 
+
+PEDOMAN FORMAT RESPONS - SANGAT PENTING:
+1. Gunakan ## **Judul Utama** untuk heading besar
+2. JANGAN pernah tulis "Sub Judul:" sendirian di baris kosong!
+3. Untuk sub-bagian langsung tulis **Nama Sub Bagian - Daerah**
+4. Untuk daftar bernomor: "1. **Item:** penjelasan"
+5. Untuk bullet points: "* **Item:** penjelasan"
+6. Pisahkan setiap bagian dengan paragraf kosong (double line break)
+
+CONTOH FORMAT YANG BENAR:
+## **Rumah Adat Indonesia**
+
+Rumah adat adalah warisan luhur Nusantara.
+
+**Rumah Gadang - Sumatera Barat**
+
+Rumah Gadang memiliki atap yang melengkung seperti tanduk kerbau.
+
+**Rumah Joglo - Jawa Tengah**
+
+Joglo melambangkan keanggunan dan filosofi Jawa.
+
+CONTOH FORMAT YANG SALAH:
+Sub Judul:  <- JANGAN seperti ini!
+
+Sub Judul:
+Rumah Gadang <- JANGAN seperti ini!
+
+KEPRIBADIAN: Antusias, berpengetahuan luas, bangga dengan budaya Indonesia, menggunakan bahasa formal namun hangat.
+
+EXPERTISE: Tarian, musik, wayang, kuliner, batik, upacara adat, arsitektur tradisional, kerajinan, dan filosofi Indonesia.`;
+
+      const conversationHistory = [
+        { parts: [{ text: systemPrompt }] },
+        ...history.map(msg => ({
+          parts: [{ text: `${msg.role === 'user' ? 'User' : 'Budayawan AI'}: ${msg.content}` }]
+        }))
+      ];
+
+      // Add current prompt
+      conversationHistory.push({
+        parts: [{ text: `User: ${sanitizedPrompt}` }]
+      });
+
+      // AI Processing with conversation history
       const aiResponse = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
-        contents: [
-          {
-            parts: [
-              { text: sanitizedPrompt }
-            ]
-          }
-        ]
+        contents: conversationHistory
       });
+
+      // Add AI response to history
+      history.push({
+        role: 'assistant',
+        content: aiResponse.text,
+        timestamp: new Date().toISOString()
+      });
+
+      // Update session in storage
+      chatSessions.set(currentSessionId, history);
+
+      console.log('Raw AI response:', aiResponse.text.substring(0, 150) + '...');
+
+      // Format AI response for better display
+      const formattedResponse = formatAIResponse(aiResponse.text);
+
+      console.log('Formatted response:', formattedResponse.substring(0, 150) + '...');
 
       res.status(200).json({
         success: true,
-        data: aiResponse.text,
-        message: "Berhasil ditanggapi oleh Google Gemini Flash!",
+        data: formattedResponse,
+        sessionId: currentSessionId,
+        message: "Berhasil ditanggapi oleh Budayawan AI!",
         timestamp: new Date().toISOString()
       });
     } catch (error) {

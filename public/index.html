@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🇮🇩 Budayawan AI - Ahli Kebudayaan Indonesia</title>
+    <link rel="stylesheet" href="css/style.css?v=20251005">
+</head>
+<body>
+    <div class="container">
+        <h1>🇮🇩 Budayawan AI - Ahli Kebudayaan Indonesia 🎭</h1>
+        <div id="chatContainer" class="chat-container">
+            <div class="message ai-message">
+                <strong>Budayawan AI:</strong> 🙏 Selamat datang di Budayawan AI! Saya adalah ahli kebudayaan Indonesia yang siap membantu Anda menjelajahi kekayaan Nusantara. 
+                <br><br>🎨 Tanyakan tentang: batik, wayang, tari daerah, kuliner tradisional, sejarah kerajaan, rumah adat, festival budaya, dan masih banyak lagi!
+                <br><br>💬 Silakan mulai dengan pertanyaan tentang budaya Indonesia yang ingin Anda ketahui...
+            </div>
+        </div>
+        
+        <!-- Contoh Pertanyaan Budaya Indonesia -->
+        <div class="suggestion-container">
+            <p><strong>💡 Contoh pertanyaan:</strong></p>
+            <div class="suggestion-buttons">
+                <button class="suggestion-btn" onclick="askSuggestion('Apa itu batik dan bagaimana cara membuatnya?')">🎨 Tentang Batik</button>
+                <button class="suggestion-btn" onclick="askSuggestion('Ceritakan tentang wayang kulit')">🎭 Wayang Kulit</button>
+                <button class="suggestion-btn" onclick="askSuggestion('Apa saja tarian tradisional Indonesia?')">💃 Tari Tradisional</button>
+                <button class="suggestion-btn" onclick="askSuggestion('Makanan khas Indonesia yang terkenal')">🍛 Kuliner Nusantara</button>
+                <button class="suggestion-btn" onclick="askSuggestion('Rumah adat dari berbagai daerah')">🏛️ Rumah Adat</button>
+                <button class="suggestion-btn" onclick="askSuggestion('Festival budaya Indonesia')">🎪 Festival Budaya</button>
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="promptInput" placeholder="Tanyakan tentang budaya Indonesia... (mis: Apa itu batik? Ceritakan tentang wayang kulit)" 
+                   onkeypress="if(event.key==='Enter') sendMessage()">
+            <button id="sendButton" onclick="sendMessage()">Kirim</button>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+</html>

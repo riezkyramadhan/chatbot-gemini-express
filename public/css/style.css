@@ -1,0 +1,283 @@
+body {
+    font-family: 'Segoe UI', 'Open Sans', sans-serif;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+    background: linear-gradient(135deg, #ff0000 0%, #ffffff 50%, #ff0000 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    color: #2c3e50;
+    position: relative;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        radial-gradient(circle at 25% 25%, rgba(218, 165, 32, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 75% 75%, rgba(178, 34, 34, 0.1) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+.container {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+h1 { 
+    color: #c41e3a; 
+    text-align: center; 
+    margin-bottom: 30px;
+    font-size: 2.2em;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    font-weight: bold;
+}
+
+.chat-container {
+    border: 2px solid #daa520;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    min-height: 350px;
+    max-height: 450px;
+    overflow-y: auto;
+    background: linear-gradient(to bottom, #faf0e6 0%, #fff8dc 100%);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.message {
+    margin-bottom: 15px;
+    padding: 10px;
+    border-radius: 6px;
+    animation: fadeIn 0.3s ease-in;
+}
+
+.user-message {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
+    color: white;
+    text-align: right;
+    border-left: 4px solid #c41e3a;
+}
+
+.input-container {
+    display: flex;
+    gap: 10px;
+}
+
+#promptInput {
+    flex: 1;
+    padding: 12px;
+    border: 2px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+#sendButton {
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #c41e3a 0%, #8b0000 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 8px rgba(196, 30, 58, 0.3);
+}
+
+#sendButton:hover { 
+    background: linear-gradient(135deg, #8b0000 0%, #c41e3a 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(196, 30, 58, 0.4);
+}
+
+#sendButton:disabled { 
+    background: #a0aec0; 
+    cursor: not-allowed; 
+}
+
+.loading { 
+    opacity: 0.6; 
+}
+
+.error { 
+    color: #e53e3e; 
+    font-weight: bold; 
+}
+
+.success { 
+    color: #38a169; 
+    font-weight: bold; 
+}
+
+/* Thinking Animation Styles - Indonesian Theme */
+.thinking-message {
+    background: linear-gradient(135deg, #fffacd 0%, #ffeaa7 100%);
+    border-left: 4px solid #daa520;
+    animation: fadeIn 0.3s ease-in;
+    color: #8b4513;
+}
+
+.thinking-dots {
+    display: inline-block;
+    width: 20px;
+    text-align: left;
+}
+
+.thinking-dots::after {
+    content: '...';
+    animation: thinking 1.5s infinite;
+}
+
+@keyframes thinking {
+    0% { content: ''; }
+    25% { content: '.'; }
+    50% { content: '..'; }
+    75% { content: '...'; }
+    100% { content: ''; }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.typing-indicator {
+    background: linear-gradient(135deg, #e8f4ff 0%, #cce7ff 100%);
+    border-left: 4px solid #c41e3a;
+    font-style: italic;
+    color: #8b4513;
+    font-weight: 500;
+}
+
+/* Suggestion Buttons */
+.suggestion-container {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 10px;
+    border: 1px solid #daa520;
+}
+
+.suggestion-container p {
+    margin: 0 0 10px 0;
+    color: #8b4513;
+    font-weight: bold;
+}
+
+.suggestion-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.suggestion-btn {
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(218, 165, 32, 0.3);
+}
+
+.suggestion-btn:hover {
+    background: linear-gradient(135deg, #b8860b 0%, #daa520 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(218, 165, 32, 0.4);
+}
+
+/* Formatted AI Response Styles */
+.ai-message {
+    background: linear-gradient(135deg, #fff8dc 0%, #f0e68c 100%);
+    color: #8b4513;
+    border-left: 4px solid #daa520;
+    line-height: 1.8;
+    padding: 20px;
+}
+
+.ai-message .main-heading {
+    color: #c41e3a;
+    font-weight: bold;
+    font-size: 1.5em;
+    margin: 30px 0 20px 0;
+    padding: 15px;
+    background: linear-gradient(135deg, rgba(220, 20, 60, 0.1) 0%, rgba(255, 215, 0, 0.1) 100%);
+    border: 2px solid #c41e3a;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.ai-message .section-heading {
+    color: #c41e3a;
+    font-weight: bold;
+    font-size: 1.3em;
+    margin: 25px 0 15px 0;
+    padding: 12px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 248, 220, 0.9) 100%);
+    border-left: 5px solid #c41e3a;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.ai-message .sub-heading {
+    color: #daa520;
+    font-weight: bold;
+    font-size: 1.1em;
+    margin: 20px 0 10px 0;
+    padding: 8px 12px;
+    background: rgba(218, 165, 32, 0.1);
+    border-left: 3px solid #daa520;
+    border-radius: 5px;
+}
+
+.ai-message .numbered-item {
+    background: rgba(255, 255, 255, 0.9);
+    margin: 12px 0;
+    padding: 15px;
+    border-left: 4px solid #c41e3a;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.ai-message .bullet-item {
+    background: rgba(255, 255, 255, 0.8);
+    margin: 8px 0;
+    padding: 12px;
+    border-left: 3px solid #daa520;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    line-height: 1.6;
+}
+
+.ai-message .text-paragraph {
+    margin-bottom: 15px;
+    text-align: justify;
+    line-height: 1.7;
+    padding: 5px 0;
+}
+
+.ai-message strong {
+    color: #c41e3a;
+    font-weight: 600;
+}
+
+.ai-message .emoji {
+    font-size: 1.2em;
+    margin-right: 5px;
+}
